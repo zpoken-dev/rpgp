@@ -1188,6 +1188,22 @@ RrvW21RoMfltDA==
     }
 
     #[test]
+    fn test_dearmor_leading_text_many_dashes() {
+        let block = "foo\n-----------------------\nbar\n-----BEGIN PGP MESSAGE-----\n\naGVsbG8gd29ybGQ=\n-----END PGP MESSAGE-----\n";
+
+        for cap in 1..block.len() {
+            let reader = || std::io::BufReader::with_capacity(cap, block.as_bytes());
+
+            let (typ, _, _, _) = Dearmor::new(reader()).read_only_header().unwrap();
+            assert_eq!((typ,), (BlockType::Message,));
+
+            let mut bytes = Vec::new();
+            Dearmor::new(reader()).read_to_end(&mut bytes).unwrap();
+            assert_eq!(bytes, b"hello world");
+        }
+    }
+
+    #[test]
     fn test_dearmor_leading_text_split_across_reads() {
         let block = "-----BEGIN PGP MESSAGE-----\n\naGVsbG8gd29ybGQ=\n-----END PGP MESSAGE-----\n";
         for (prefix, has_leading_data) in [("", false), ("x-\n--y----z\n", true)] {
